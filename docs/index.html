@@ -8,20 +8,40 @@
 <style>
 body{background:radial-gradient(ellipse at top,#234568,#071325);color:#fff3d4;display:grid;min-height:100svh;margin:0;place-items:center;text-align:center;font:19px Georgia}
 main{max-width:28em;padding:22px}i{color:#ffce77}h1{font-weight:400;font-size:clamp(44px,8vw,78px);line-height:1}
+input,button{box-sizing:border-box;font:16px system-ui;border-radius:22px;border:1px solid #ffce77;padding:13px 18px}
+input{width:100%;background:#102641;color:#fff3d4}button{background:#a62e37;color:white;margin-top:14px;cursor:pointer}
 </style>
-<main>✦<h1>Debajo de<br><i>la bandera</i></h1><p role="status">Abriendo tu regalo…</p></main>
+<main>✦<h1>Debajo de<br><i>la bandera</i></h1><p role="status">Abriendo tu regalo…</p>
+<form hidden autocomplete="off">
+<input type="password" aria-label="Enlace o clave" placeholder="Pega el enlace o la clave" required>
+<button>Abrir el regalo</button>
+</form></main>
 <script type="module">
 const status = document.querySelector('p')
-const secret = location.hash.slice(1)
+const form = document.querySelector('form')
+const field = document.querySelector('input')
+function retry(message){
+  status.textContent=message
+  form.hidden=false
+}
+window.addEventListener('hashchange',()=>location.reload())
+form.onsubmit=event=>{
+  event.preventDefault()
+  const key=field.value.trim().split('#').pop().trim()
+  if(!/^[A-Za-z0-9_-]{43}$/.test(key))return retry('Pega el enlace completo o los 43 caracteres de la clave.')
+  history.replaceState(null,'','#'+key)
+  location.reload()
+}
+const secret = location.hash.slice(1).trim()
 async function openGift(){
   if(!/^[A-Za-z0-9_-]{43}$/.test(secret)){
-    status.textContent='Abre el enlace completo que recibiste, incluida la parte que empieza por #.'
+    retry('Pega el enlace completo que recibiste o la clave que aparece después de #.')
     return
   }
   const bytes = Uint8Array.from(atob(secret.replaceAll('-','+').replaceAll('_','/')+'='), c=>c.charCodeAt(0))
   const key = await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
   const name = location.search==='?2d'?'classic':'mini'
-  const response = await fetch('./'+name+'.bin')
+  const response = await fetch('./'+name+'.bin',{cache:'no-cache'})
   if(!response.ok) throw Error()
   const file = new Uint8Array(await response.arrayBuffer())
   const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:file.slice(0,12),additionalData:new TextEncoder().encode(name)},key,file.slice(12))
@@ -29,5 +49,5 @@ async function openGift(){
   document.write(new TextDecoder().decode(plain))
   document.close()
 }
-openGift().catch(()=>status.textContent='No se pudo abrir el regalo. Comprueba tu conexión y usa el enlace completo.')
+openGift().catch(()=>retry('No se pudo abrir el regalo. Comprueba tu conexión y vuelve a pegar el enlace completo.'))
 </script></html>
