@@ -1,0 +1,16 @@
+node_modules/
+dist/
+# Archivos privados. Solo se versiona la copia cifrada.
+/.local-key
+/LEEME-juego.md
+/3d/
+/public/
+/*.ts
+/index.html
+/style.css
+/offline.mjs
+/smoke.py
+/package*.json
+/tsconfig.json
+/.npmrc
+/proyecto.zip
